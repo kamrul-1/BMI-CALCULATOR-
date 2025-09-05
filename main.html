@@ -1,0 +1,160 @@
+<!DOCTYPE html><!DOCTYPE html><html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BMI Calculator</title>
+  <style>
+    :root{
+      --bg1:#4facfe; --bg2:#00f2fe; --card:#ffffff; --accent:#5b21b6;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; height:100vh; display:flex; align-items:center; justify-content:center;
+      background:linear-gradient(135deg,var(--bg1),var(--bg2)); font-family:Inter, Arial, sans-serif;
+      -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale;
+    }
+    .card{
+      width:360px; background:var(--card); border-radius:18px; padding:22px; box-shadow:0 10px 30px rgba(11,22,55,0.18);
+      transform:translateY(0); transition:transform .25s ease;
+    }
+    .card:hover{transform:translateY(-6px)}
+    h1{margin:0 0 6px; font-size:20px; color:#0f172a}
+    p.lead{margin:0 0 18px; color:#334155; font-size:13px}.row{display:flex; gap:12px}
+label{font-size:12px; color:#334155}
+input[type="number"]{width:100%; padding:10px 12px; border-radius:10px; border:1px solid #e6eef9; outline:none; font-size:14px}
+.field{margin-bottom:12px}
+
+.steps{background:#f8fafc; padding:12px; border-radius:10px; font-size:13px; color:#0f172a}
+.result{margin-top:14px; display:flex; align-items:center; justify-content:space-between}
+.bmi-value{font-size:28px; font-weight:700; color:var(--accent); transform-origin:center; transition:all .28s ease}
+.bmi-cat{font-size:13px; color:#334155}
+
+.controls{display:flex; gap:10px; margin-top:14px}
+button{flex:1; padding:10px 12px; border-radius:10px; border:0; cursor:pointer; font-weight:600}
+.btn-primary{background:var(--accent); color:white}
+.btn-ghost{background:transparent; border:1px solid #e6eef9; color:#0f172a}
+
+.small{font-size:12px; color:#64748b}
+.foot{margin-top:12px; font-size:12px; color:#64748b; text-align:center}
+
+/* simple numeric flip animation */
+.bmi-anim{display:inline-block; transform:translateY(0); transition:transform .28s ease, opacity .28s ease}
+.bmi-anim.update{transform:translateY(-6px); opacity:0.6}
+
+  </style>
+</head>
+<body>
+  <div class="card" role="region" aria-label="BMI Calculator">
+    <h1>BMI Calculator</h1>
+    <p class="lead">Enter your mass and height — result updates instantly and shows calculation steps.</p><div class="field">
+  <label for="weight">Mass (kg)</label>
+  <input id="weight" type="number" min="1" step="0.01" value="" inputmode="decimal" />
+</div>
+
+<div class="row">
+  <div style="flex:1" class="field">
+    <label for="height">Height (m)</label>
+    <input id="height" type="number" min="0.3" step="0.001" value="" inputmode="decimal" />
+  </div>
+  <div style="width:100px; display:flex; flex-direction:column; justify-content:flex-end">
+    <label style="visibility:hidden">.</label>
+    <button id="exampleBtn" class="btn-ghost" title="Set example values">Use example</button>
+  </div>
+</div>
+
+<div class="steps" aria-live="polite" aria-atomic="true">
+  <div>height² (m²): <strong id="h2"></strong></div>
+  <div style="margin-top:6px">BMI = mass (kg) / height² (m²) = <strong id="calcRaw">72.57</strong></div>
+</div>
+
+<div class="result">
+  <div>
+    <div class="small">Your BMI</div>
+    <div class="bmi-value"><span id="bmi" class="bmi-anim">72.57</span></div>
+  </div>
+  <div style="text-align:right">
+    <div class="small">Category</div>
+    <div class="bmi-cat" id="category">Severe</div>
+  </div>
+</div>
+
+<div class="controls">
+  <button id="copyBtn" class="btn-primary">Copy BMI</button>
+  <button id="resetBtn" class="btn-ghost">Reset</button>
+</div>
+
+<div class="foot">Tip: you can enter decimals (e.g. height 1.75). Click "Use example" to load values that give BMI = 72.57.</div>
+
+  </div>  <script>
+    const weightInput = document.getElementById('weight');
+    const heightInput = document.getElementById('height');
+    const h2El = document.getElementById('h2');
+    const calcRawEl = document.getElementById('calcRaw');
+    const bmiEl = document.getElementById('bmi');
+    const catEl = document.getElementById('category');
+    const copyBtn = document.getElementById('copyBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const exampleBtn = document.getElementById('exampleBtn');
+
+    function classify(bmi){
+      if (bmi < 18.5) return 'Underweight';
+      if (bmi < 25) return 'Normal';
+      if (bmi < 30) return 'Overweight';
+      if (bmi < 35) return 'Obese (Class I)';
+      if (bmi < 40) return 'Obese (Class II)';
+      return 'Obese (Class III)';
+    }
+
+    let animTimeout;
+    function update(){
+      const mass = parseFloat(weightInput.value) || 0;
+      const height = parseFloat(heightInput.value) || 0;
+      const h2 = +(height * height).toFixed(3);
+      h2El.textContent = h2.toFixed(3);
+
+      const raw = height > 0 ? mass / (height * height) : 0;
+      calcRawEl.textContent = isFinite(raw) ? raw.toFixed(3) : '—';
+
+      const bmi = isFinite(raw) ? parseFloat(raw.toFixed(2)) : 0;
+
+      // small numeric 'pop' animation
+      bmiEl.classList.add('update');
+      clearTimeout(animTimeout);
+      animTimeout = setTimeout(()=> bmiEl.classList.remove('update'), 280);
+
+      bmiEl.textContent = bmi.toFixed(2);
+      catEl.textContent = classify(bmi);
+    }
+
+    weightInput.addEventListener('input', update);
+    heightInput.addEventListener('input', update);
+
+    copyBtn.addEventListener('click', async ()=>{
+      const text = bmiEl.textContent + ' BMI';
+      try{
+        await navigator.clipboard.writeText(text);
+        copyBtn.textContent = 'Copied!';
+        setTimeout(()=> copyBtn.textContent = 'Copy BMI', 1500);
+      }catch(e){
+        copyBtn.textContent = 'Copy failed';
+        setTimeout(()=> copyBtn.textContent = 'Copy BMI', 1500);
+      }
+    });
+
+    resetBtn.addEventListener('click', ()=>{
+      weightInput.value = '';
+      heightInput.value = '';
+      update();
+    });
+
+    exampleBtn.addEventListener('click', ()=>{
+      // sets inputs so BMI = 72.57 (mass 72.57 kg, height 1.0 m -> BMI 72.57)
+      weightInput.value = '60';
+      heightInput.value = '1.6';
+      update();
+    });
+
+    // initial update
+    update();
+  </script></body>
+</html>
